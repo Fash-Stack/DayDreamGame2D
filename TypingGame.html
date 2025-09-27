@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Ninja - Master Your Typing Skills</title>
+    <meta name="description" content="Fast-paced typing game where you destroy falling words. Play solo or challenge friends in multiplayer mode!">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(180deg, #1a1a2e, #16213e);
+            color: #ffffff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .stars {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #22c55e;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .hud-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 12px 20px;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .lives {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .heart {
+            width: 12px;
+            height: 12px;
+            background: #ef4444;
+            border-radius: 50%;
+        }
+
+        .heart.empty {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .score {
+            text-align: right;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+
+        .level {
+            background: rgba(245, 158, 11, 0.2);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #f59e0b;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .combo {
+            background: rgba(147, 51, 234, 0.2);
+            border: 1px solid rgba(147, 51, 234, 0.3);
+            color: #9333ea;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .falling-word {
+            position: absolute;
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            white-space: nowrap;
+            transform: translateX(-50%);
+            transition: all 0.2s ease;
+        }
+
+        .falling-word.matching {
+            color: #22c55e;
+            text-shadow: 0 0 20px #22c55e;
+            transform: translateX(-50%) scale(1.1);
+        }
+
+        .falling-word.destroyed {
+            color: #f59e0b;
+            animation: explode 0.5s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% { transform: translateX(-50%) scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: translateX(-50%) scale(1.5) rotate(180deg); opacity: 0.7; }
+            100% { transform: translateX(-50%) scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .game-input {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .input-field {
+            width: 320px;
+            height: 48px;
+            padding: 12px 20px;
+            font-size: 18px;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(34, 197, 94, 0.3);
+            border-radius: 12px;
+            color: #ffffff;
+            outline: none;
+        }
+
+        .input-field:focus {
+            border-color: #22c55e;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
+        }
+
+        .screen {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .screen.hidden {
+            display: none;
+        }
+
+        .title {
+            font-size: 72px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #22c55e, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(34, 197, 94, 0.5);
+        }
+
+        .subtitle {
+            font-size: 20px;
+            color: #94a3b8;
+            text-align: center;
+            max-width: 600px;
+            margin-bottom: 40px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            max-width: 800px;
+            margin-bottom: 40px;
+        }
+
+        .feature {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .feature-title {
+            font-weight: bold;
+            color: #22c55e;
+            margin-bottom: 8px;
+        }
+
+        .feature-text {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        .btn {
+            padding: 16px 48px;
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #9333ea, #3b82f6);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            margin: 8px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(147, 51, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6b7280, #374151);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 10px 30px rgba(107, 114, 128, 0.4);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 32px;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            margin-bottom: 32px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .game-over-title {
+            font-size: 60px;
+            font-weight: bold;
+            color: #ef4444;
+            margin-bottom: 20px;
+        }
+
+        /* Multiplayer specific styles */
+        .multiplayer-container {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .room-controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 32px;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            text-align: center;
+            min-width: 300px;
+        }
+
+        .room-input {
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(34, 197, 94, 0.3);
+            border-radius: 8px;
+            color: #ffffff;
+            outline: none;
+            margin: 12px 0;
+        }
+
+        .room-input:focus {
+            border-color: #22c55e;
+        }
+
+        .connection-status {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+            font-weight: bold;
+        }
+
+        .connection-status.connected {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .connection-status.disconnected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .connection-status.waiting {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .player-list {
+            text-align: left;
+            margin: 16px 0;
+        }
+
+        .player {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .player:last-child {
+            border-bottom: none;
+        }
+
+        .player-name {
+            font-weight: bold;
+            color: #22c55e;
+        }
+
+        .player-score {
+            color: #3b82f6;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .title {
+                font-size: 48px;
+            }
+            
+            .multiplayer-container {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .features {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <!-- Background stars -->
+        <div id="stars"></div>
+
+        <!-- Game HUD -->
+        <div class="hud" id="gameHUD" style="display: none;">
+            <div>
+                <div class="hud-panel">
+                    <div class="lives">
+                        ❤️ <div id="heartsContainer"></div>
+                    </div>
+                </div>
+                <div class="hud-panel combo" id="comboPanel" style="display: none;">
+                    ⚡ <span id="comboText">2x COMBO!</span>
+                </div>
+            </div>
+            <div>
+                <div class="hud-panel score">
+                    <div class="score-value" id="scoreValue">0</div>
+                    <div style="font-size: 12px; color: #94a3b8;">SCORE</div>
+                </div>
+                <div class="hud-panel level">
+                    🎯 LVL <span id="levelValue">1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Falling words container -->
+        <div id="wordsContainer"></div>
+
+        <!-- Game input -->
+        <div class="game-input" id="gameInputContainer" style="display: none;">
+            <input type="text" class="input-field" id="gameInput" placeholder="Type the falling words..." autocomplete="off" spellcheck="false">
+        </div>
+
+        <!-- Start screen -->
+        <div class="screen slide-up" id="startScreen">
+            <h1 class="title">TYPING NINJA</h1>
+            <p class="subtitle">Master the ancient art of typing. Choose your path, ninja warrior!</p>
+            
+            <div class="features">
+                <div class="feature">
+                    <div class="feature-icon">⚔️</div>
+                    <div class="feature-title">SINGLE PLAYER</div>
+                    <div class="feature-text">Train solo and perfect your typing skills</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">👥</div>
+                    <div class="feature-title">MULTIPLAYER</div>
+                    <div class="feature-text">Challenge friends in real-time battles</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">⚡</div>
+                    <div class="feature-title">BUILD COMBOS</div>
+                    <div class="feature-text">Chain successful hits to multiply your score</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">🎯</div>
+                    <div class="feature-title">LEVEL UP</div>
+                    <div class="feature-text">Face harder words and faster speeds</div>
+                </div>
+            </div>
+
+            <div>
+                <button class="btn" onclick="showSinglePlayer()">🥷 SINGLE PLAYER</button>
+                <button class="btn" onclick="showMultiplayer()">👥 MULTIPLAYER</button>
+            </div>
+            
+            <div style="margin-top: 24px; font-size: 14px; color: #94a3b8; text-align: center;">
+                <p>Use your keyboard to type and destroy the falling words</p>
+                <p style="margin-top: 4px;">Don't let them hit the ground!</p>
+            </div>
+        </div>
+
+        <!-- Multiplayer screen -->
+        <div class="screen hidden" id="multiplayerScreen">
+            <h1 class="title">MULTIPLAYER MODE</h1>
+            <p class="subtitle">Create or join a room to battle other typing ninjas!</p>
+            
+            <div class="multiplayer-container">
+                <div class="room-controls">
+                    <h3 style="color: #22c55e; margin-bottom: 16px;">🎮 Game Room</h3>
+                    
+                    <div id="connectionStatus" class="connection-status disconnected">
+                        🔴 Not Connected
+                    </div>
+                    
+                    <input type="text" class="room-input" id="playerName" placeholder="Enter your ninja name..." maxlength="20">
+                    <input type="text" class="room-input" id="roomCode" placeholder="Enter room code (optional)" maxlength="10">
+                    
+                    <div>
+                        <button class="btn" onclick="createRoom()">🏛️ CREATE ROOM</button>
+                        <button class="btn btn-secondary" onclick="joinRoom()">🚪 JOIN ROOM</button>
+                    </div>
+                    
+                    <div id="roomInfo" style="display: none;">
+                        <h4 style="color: #3b82f6; margin: 16px 0;">Room: <span id="currentRoom"></span></h4>
+                        <div class="player-list" id="playerList"></div>
+                        <button class="btn" onclick="startMultiplayerGame()" id="startGameBtn" style="display: none;">🚀 START GAME</button>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-secondary" onclick="showMainMenu()">← BACK TO MENU</button>
+        </div>
+
+        <!-- Game over screen -->
+        <div class="screen hidden" id="gameOverScreen">
+            <h1 class="game-over-title">GAME OVER</h1>
+            <p class="subtitle">Your ninja training has ended... for now.</p>
+            
+            <div class="stats-grid">
+                <div class="stat">
+                    <div class="stat-icon">🏆</div>
+                    <div class="stat-value" style="color: #f59e0b;" id="finalScore">0</div>
+                    <div class="stat-label">Final Score</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">🎯</div>
+                    <div class="stat-value" style="color: #3b82f6;" id="finalLevel">1</div>
+                    <div class="stat-label">Max Level</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-value" style="color: #9333ea;" id="wordsDestroyed">0</div>
+                    <div class="stat-label">Words Destroyed</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">⚔️</div>
+                    <div class="stat-value" style="color: #22c55e;" id="accuracy">100</div>
+                    <div class="stat-label">Accuracy %</div>
+                </div>
+            </div>
+
+            <div>
+                <button class="btn" onclick="restartCurrentMode()">🔄 PLAY AGAIN</button>
+                <button class="btn btn-secondary" onclick="showMainMenu()">🏠 MAIN MENU</button>
+            </div>
+            
+            <p style="margin-top: 16px; font-size: 14px; color: #94a3b8;">
+                Train harder to achieve ninja mastery!
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let gameState = {
+            words: [],
+            score: 0,
+            lives: 5,
+            level: 1,
+            isPlaying: false,
+            isGameOver: false,
+            combo: 0,
+            currentInput: '',
+            wordsDestroyed: 0,
+            wordsSpawned: 0,
+            gameMode: 'single', // 'single' or 'multiplayer'
+            lastWordSpawn: 0,
+            lastUpdate: 0
+        };
+
+        // Multiplayer state
+        let multiplayerState = {
+            isConnected: false,
+            isHost: false,
+            roomCode: null,
+            playerName: '',
+            players: [],
+            socket: null
+        };
+
+        // Word lists by difficulty
+        const wordLists = [
+            ['ninja', 'sword', 'fast', 'type', 'code', 'react', 'game', 'fun', 'word', 'key'],
+            ['javascript', 'typescript', 'component', 'function', 'variable', 'element', 'method'],
+            ['programming', 'development', 'algorithm', 'interface', 'optimization', 'framework'],
+            ['challenging', 'professional', 'sophisticated', 'implementation', 'architecture', 'asynchronous']
+        ];
+
+        // Game constants
+        const INITIAL_LIVES = 5;
+        const WORD_SPEED_BASE = 80; // pixels per second
+        const WORD_SPAWN_INTERVAL = 1500; // milliseconds
+        const LEVEL_UP_SCORE = 1000;
+
+        // Game intervals
+        let gameLoop = null;
+        let lastTime = 0;
+
+        // DOM elements
+        const gameHUD = document.getElementById('gameHUD');
+        const gameInputContainer = document.getElementById('gameInputContainer');
+        const gameInput = document.getElementById('gameInput');
+        const startScreen = document.getElementById('startScreen');
+        const multiplayerScreen = document.getElementById('multiplayerScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const wordsContainer = document.getElementById('wordsContainer');
+        const scoreValue = document.getElementById('scoreValue');
+        const levelValue = document.getElementById('levelValue');
+        const heartsContainer = document.getElementById('heartsContainer');
+        const comboPanel = document.getElementById('comboPanel');
+        const comboText = document.getElementById('comboText');
+
+        // Initialize background stars
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'stars';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.animationDuration = (2 + Math.random() * 2) + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // Navigation functions
+        function showMainMenu() {
+            hideAllScreens();
+            startScreen.classList.remove('hidden');
+        }
+
+        function showSinglePlayer() {
+            gameState.gameMode = 'single';
+            startGame();
+        }
+
+        function showMultiplayer() {
+            hideAllScreens();
+            multiplayerScreen.classList.remove('hidden');
+        }
+
+        function hideAllScreens() {
+            startScreen.classList.add('hidden');
+            multiplayerScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            gameHUD.style.display = 'none';
+            gameInputContainer.style.display = 'none';
+        }
+
+        function restartCurrentMode() {
+            if (gameState.gameMode === 'single') {
+                startGame();
+            } else {
+                // For multiplayer, return to multiplayer screen
+                showMultiplayer();
+            }
+        }
+
+        // Generate random word
+        function generateWord() {
+            const levelIndex = Math.min(gameState.level - 1, wordLists.length - 1);
+            const wordList = wordLists[levelIndex];
+            const text = wordList[Math.floor(Math.random() * wordList.length)];
+            
+            return {
+                id: Date.now() + Math.random(),
+                text: text,
+                x: Math.random() * 80 + 10, // 10% to 90% of screen width
+                y: -50,
+                speed: WORD_SPEED_BASE + (gameState.level - 1) * 20,
+                isDestroyed: false,
+                element: null
+            };
+        }
+
+        // Create word element
+        function createWordElement(word) {
+            const element = document.createElement('div');
+            element.className = 'falling-word';
+            element.style.left = word.x + '%';
+            element.style.top = word.y + 'px';
+            element.textContent = word.text;
+            element.setAttribute('data-word-id', word.id);
+            wordsContainer.appendChild(element);
+            word.element = element;
+            return element;
+        }
+
+        // Update word display
+        function updateWordDisplay(word) {
+            if (!word.element) return;
+            
+            const input = gameState.currentInput.toLowerCase();
+            const text = word.text.toLowerCase();
+            
+            if (text.startsWith(input) && input.length > 0) {
+                word.element.className = 'falling-word matching';
+                
+                // Highlight typed characters
+                let html = '';
+                for (let i = 0; i < word.text.length; i++) {
+                    if (i < input.length) {
+                        html += `<span style="color: #22c55e; text-shadow: 0 0 10px #22c55e;">${word.text[i]}</span>`;
+                    } else if (i === input.length) {
+                        html += `<span style="color: #3b82f6; animation: pulse 1s infinite;">${word.text[i]}</span>`;
+                    } else {
+                        html += word.text[i];
+                    }
+                }
+                word.element.innerHTML = html;
+            } else {
+                word.element.className = 'falling-word';
+                word.element.textContent = word.text;
+            }
+        }
+
+        // Destroy word
+        function destroyWord(word) {
+            const baseScore = word.text.length * 10;
+            const comboMultiplier = Math.min(gameState.combo + 1, 10);
+            const levelMultiplier = gameState.level;
+            const totalScore = baseScore * comboMultiplier * levelMultiplier;
+
+            gameState.score += totalScore;
+            gameState.combo = comboMultiplier;
+            gameState.wordsDestroyed++;
+            gameState.currentInput = '';
+            
+            // Check for level up
+            const newLevel = Math.floor(gameState.score / LEVEL_UP_SCORE) + 1;
+            if (newLevel > gameState.level) {
+                gameState.level = newLevel;
+                // Visual level up effect could be added here
+            }
+
+            // Mark word as destroyed
+            word.isDestroyed = true;
+            if (word.element) {
+                word.element.className = 'falling-word destroyed';
+                
+                // Show score popup
+                const scorePopup = document.createElement('div');
+                scorePopup.style.position = 'absolute';
+                scorePopup.style.left = word.x + '%';
+                scorePopup.style.top = word.y + 'px';
+                scorePopup.style.color = '#f59e0b';
+                scorePopup.style.fontWeight = 'bold';
+                scorePopup.style.fontSize = '20px';
+                scorePopup.style.pointerEvents = 'none';
+                scorePopup.style.transform = 'translateX(-50%)';
+                scorePopup.style.zIndex = '15';
+                scorePopup.style.animation = 'slideUp 1s ease-out forwards';
+                scorePopup.textContent = '+' + totalScore;
+                wordsContainer.appendChild(scorePopup);
+
+                setTimeout(() => {
+                    if (scorePopup.parentNode) {
+                        scorePopup.parentNode.removeChild(scorePopup);
+                    }
+                }, 1000);
+
+                // Remove word element after animation
+                setTimeout(() => {
+                    if (word.element && word.element.parentNode) {
+                        word.element.parentNode.removeChild(word.element);
+                    }
+                }, 500);
+            }
+
+            // Remove word from array
+            gameState.words = gameState.words.filter(w => w.id !== word.id);
+            updateUI();
+        }
+
+        // Update UI
+        function updateUI() {
+            scoreValue.textContent = gameState.score.toLocaleString();
+            levelValue.textContent = gameState.level;
+            
+            // Update hearts
+            heartsContainer.innerHTML = '';
+            for (let i = 0; i < INITIAL_LIVES; i++) {
+                const heart = document.createElement('div');
+                heart.className = i < gameState.lives ? 'heart' : 'heart empty';
+                heartsContainer.appendChild(heart);
+            }
+            
+            // Update combo
+            if (gameState.combo > 1) {
+                comboPanel.style.display = 'block';
+                comboText.textContent = gameState.combo + 'x COMBO!';
+            } else {
+                comboPanel.style.display = 'none';
+            }
+        }
+
+        // Handle input
+        function handleInput() {
+            gameState.currentInput = gameInput.value;
+            
+            // Update all word displays
+            gameState.words.forEach(word => {
+                if (!word.isDestroyed) {
+                    updateWordDisplay(word);
+                }
+            });
+            
+            // Check for complete word matches
+            for (let word of gameState.words) {
+                if (word.isDestroyed) continue;
+                
+                if (gameState.currentInput.toLowerCase() === word.text.toLowerCase()) {
+                    destroyWord(word);
+                    gameInput.value = '';
+                    gameState.currentInput = '';
+                    break;
+                }
+            }
+        }
+
+        // Start game
+        function startGame() {
+            // Reset game state
+            gameState = {
+                words: [],
+                score: 0,
+                lives: INITIAL_LIVES,
+                level: 1,
+                isPlaying: true,
+                isGameOver: false,
+                combo: 0,
+                currentInput: '',
+                wordsDestroyed: 0,
+                wordsSpawned: 0,
+                gameMode: gameState.gameMode,
+                lastWordSpawn: 0,
+                lastUpdate: performance.now()
+            };
+
+            // Hide all screens, show game UI
+            hideAllScreens();
+            gameHUD.style.display = 'flex';
+            gameInputContainer.style.display = 'block';
+            
+            // Clear words container
+            wordsContainer.innerHTML = '';
+            
+            // Focus input
+            gameInput.focus();
+            gameInput.value = '';
+            
+            updateUI();
+            
+            // Start game loop
+            lastTime = performance.now();
+            gameLoop = requestAnimationFrame(updateGame);
+        }
+
+        // Update game (main game loop)
+        function updateGame(currentTime) {
+            if (!gameState.isPlaying) return;
+
+            const deltaTime = currentTime - gameState.lastUpdate;
+            gameState.lastUpdate = currentTime;
+
+            // Spawn new words
+            if (currentTime - gameState.lastWordSpawn > getWordSpawnInterval()) {
+                spawnWord();
+                gameState.lastWordSpawn = currentTime;
+            }
+
+            // Update word positions
+            for (let i = gameState.words.length - 1; i >= 0; i--) {
+                const word = gameState.words[i];
+                if (word.isDestroyed) continue;
+
+                // Move word down
+                word.y += (word.speed * deltaTime) / 1000;
+                
+                if (word.element) {
+                    word.element.style.top = word.y + 'px';
+                }
+
+                // Check if word hit bottom
+                if (word.y > window.innerHeight) {
+                    gameState.lives--;
+                    gameState.combo = 0; // Reset combo on miss
+                    
+                    // Remove word
+                    if (word.element && word.element.parentNode) {
+                        word.element.parentNode.removeChild(word.element);
+                    }
+                    gameState.words.splice(i, 1);
+                    
+                    updateUI();
+                    
+                    // Check game over
+                    if (gameState.lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+
+            // Continue game loop
+            gameLoop = requestAnimationFrame(updateGame);
+        }
+
+        // Get word spawn interval based on level
+        function getWordSpawnInterval() {
+            return Math.max(800, WORD_SPAWN_INTERVAL - (gameState.level - 1) * 100);
+        }
+
+        // Spawn word
+        function spawnWord() {
+            if (!gameState.isPlaying) return;
+            
+            const word = generateWord();
+            gameState.words.push(word);
+            gameState.wordsSpawned++;
+            createWordElement(word);
+        }
+
+        // End game
+        function endGame() {
+            gameState.isPlaying = false;
+            gameState.isGameOver = true;
+            
+            // Cancel game loop
+            if (gameLoop) {
+                cancelAnimationFrame(gameLoop);
+                gameLoop = null;
+            }
+            
+            // Hide game UI
+            gameHUD.style.display = 'none';
+            gameInputContainer.style.display = 'none';
+            
+            // Clear remaining words
+            gameState.words.forEach(word => {
+                if (word.element && word.element.parentNode) {
+                    word.element.parentNode.removeChild(word.element);
+                }
+            });
+            gameState.words = [];
+            
+            // Show game over screen with stats
+            document.getElementById('finalScore').textContent = gameState.score.toLocaleString();
+            document.getElementById('finalLevel').textContent = gameState.level;
+            document.getElementById('wordsDestroyed').textContent = gameState.wordsDestroyed;
+            
+            const accuracy = gameState.wordsSpawned > 0 ? 
+                Math.round((gameState.wordsDestroyed / gameState.wordsSpawned) * 100) : 100;
+            document.getElementById('accuracy').textContent = accuracy;
+            
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        // Multiplayer functions
+        function createRoom() {
+            const playerName = document.getElementById('playerName').value.trim();
+            if (!playerName) {
+                alert('Please enter your ninja name!');
+                return;
+            }
+
+            // Simulate room creation (replace with actual WebSocket implementation)
+            const roomCode = generateRoomCode();
+            multiplayerState.roomCode = roomCode;
+            multiplayerState.playerName = playerName;
+            multiplayerState.isHost = true;
+            multiplayerState.isConnected = true;
+            multiplayerState.players = [{ name: playerName, score: 0, isHost: true }];
+
+            updateMultiplayerUI();
+            showRoomInfo();
+        }
+
+        function joinRoom() {
+            const playerName = document.getElementById('playerName').value.trim();
+            const roomCode = document.getElementById('roomCode').value.trim();
+            
+            if (!playerName) {
+                alert('Please enter your ninja name!');
+                return;
+            }
+            
+            if (!roomCode) {
+                alert('Please enter a room code!');
+                return;
+            }
+
+            // Simulate joining room (replace with actual WebSocket implementation)
+            multiplayerState.roomCode = roomCode;
+            multiplayerState.playerName = playerName;
+            multiplayerState.isHost = false;
+            multiplayerState.isConnected = true;
+            multiplayerState.players = [
+                { name: 'Host Player', score: 0, isHost: true },
+                { name: playerName, score: 0, isHost: false }
+            ];
+
+            updateMultiplayerUI();
+            showRoomInfo();
+        }
+
+        function generateRoomCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function updateMultiplayerUI() {
+            const statusElement = document.getElementById('connectionStatus');
+            
+            if (multiplayerState.isConnected) {
+                statusElement.className = 'connection-status connected';
+                statusElement.textContent = '🟢 Connected';
+            } else {
+                statusElement.className = 'connection-status disconnected';
+                statusElement.textContent = '🔴 Not Connected';
+            }
+        }
+
+        function showRoomInfo() {
+            const roomInfo = document.getElementById('roomInfo');
+            const currentRoom = document.getElementById('currentRoom');
+            const playerList = document.getElementById('playerList');
+            const startGameBtn = document.getElementById('startGameBtn');
+
+            currentRoom.textContent = multiplayerState.roomCode;
+            
+            // Update player list
+            playerList.innerHTML = '';
+            multiplayerState.players.forEach(player => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = 'player';
+                playerDiv.innerHTML = `
+                    <span class="player-name">${player.name} ${player.isHost ? '(Host)' : ''}</span>
+                    <span class="player-score">${player.score}</span>
+                `;
+                playerList.appendChild(playerDiv);
+            });
+
+            // Show start button only for host
+            if (multiplayerState.isHost && multiplayerState.players.length >= 1) {
+                startGameBtn.style.display = 'block';
+            } else {
+                startGameBtn.style.display = 'none';
+            }
+
+            roomInfo.style.display = 'block';
+        }
+
+        function startMultiplayerGame() {
+            gameState.gameMode = 'multiplayer';
+            startGame();
+        }
+
+        // WebSocket implementation for real multiplayer (to be implemented when deployed)
+        function initializeWebSocket() {
+            // This would connect to your WebSocket server
+            // Example implementation:
+            /*
+            const wsUrl = 'wss://your-server.com/ws';
+            multiplayerState.socket = new WebSocket(wsUrl);
+            
+            multiplayerState.socket.onopen = function(event) {
+                console.log('Connected to game server');
+                updateMultiplayerUI();
+            };
+            
+            multiplayerState.socket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleMultiplayerMessage(data);
+            };
+            
+            multiplayerState.socket.onclose = function(event) {
+                console.log('Disconnected from game server');
+                multiplayerState.isConnected = false;
+                updateMultiplayerUI();
+            };
+            
+            multiplayerState.socket.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+            */
+        }
+
+        function handleMultiplayerMessage(data) {
+            // Handle different message types from server
+            switch (data.type) {
+                case 'room_created':
+                    multiplayerState.roomCode = data.roomCode;
+                    showRoomInfo();
+                    break;
+                case 'player_joined':
+                    multiplayerState.players = data.players;
+                    showRoomInfo();
+                    break;
+                case 'game_started':
+                    startMultiplayerGame();
+                    break;
+                case 'score_update':
+                    // Update other players' scores
+                    break;
+                case 'game_ended':
+                    // Handle multiplayer game end
+                    break;
+            }
+        }
+
+        function sendMultiplayerMessage(type, data) {
+            if (multiplayerState.socket && multiplayerState.socket.readyState === WebSocket.OPEN) {
+                multiplayerState.socket.send(JSON.stringify({ type, ...data }));
+            }
+        }
+
+        // Event listeners
+        gameInput.addEventListener('input', handleInput);
+        
+        gameInput.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+            }
+        });
+
+        // Prevent input focus loss
+        document.addEventListener('click', (e) => {
+            if (gameState.isPlaying && !e.target.matches('input, button')) {
+                gameInput.focus();
+            }
+        });
+
+        // Handle page visibility change
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && gameState.isPlaying) {
+                // Pause game when tab becomes hidden
+                gameState.isPlaying = false;
+                if (gameLoop) {
+                    cancelAnimationFrame(gameLoop);
+                    gameLoop = null;
+                }
+            } else if (!document.hidden && gameState.isPlaying === false && !gameState.isGameOver) {
+                // Resume game when tab becomes visible
+                gameState.isPlaying = true;
+                gameState.lastUpdate = performance.now();
+                gameLoop = requestAnimationFrame(updateGame);
+            }
+        });
+
+        // Initialize game
+        createStars();
+        
+        // Auto-focus on player name input when multiplayer screen is shown
+        const playerNameInput = document.getElementById('playerName');
+        const observer = new MutationObserver(() => {
+            if (!multiplayerScreen.classList.contains('hidden')) {
+                setTimeout(() => playerNameInput.focus(), 100);
+            }
+        });
+        observer.observe(multiplayerScreen, { attributes: true, attributeFilter: ['class'] });
+
+        // Add some helpful keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // ESC to return to main menu (only when not playing)
+            if (e.key === 'Escape' && !gameState.isPlaying) {
+                showMainMenu();
+            }
+        });
+
+        console.log('🥷 Typing Ninja Enhanced - Ready for Action!');
+        console.log('💡 To implement real multiplayer:');
+        console.log('   1. Set up a WebSocket server (Node.js + Socket.io recommended)');
+        console.log('   2. Replace the simulated multiplayer functions with real WebSocket calls');
+        console.log('   3. Handle room management, player synchronization, and real-time updates');
+    </script>
+</body>
+</html>

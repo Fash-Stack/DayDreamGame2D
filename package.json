@@ -1,0 +1,18 @@
+{
+  "name": "typing-ninja-multiplayer",
+  "version": "1.0.0",
+  "description": "Multiplayer typing game with real-time features",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'No build step required'",
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "pusher": "^5.1.3",
+    "cors": "^2.8.5"
+  },
+  "keywords": ["typing", "game", "multiplayer", "realtime"],
+  "author": "Your Name",
+  "license": "MIT"
+}
